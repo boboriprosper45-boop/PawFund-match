@@ -1,0 +1,75 @@
+{
+  "urgency": {
+    "features": [
+      "species_dog",
+      "age_years",
+      "senior",
+      "special_needs",
+      "photo_quality",
+      "story_100w",
+      "shelter_capacity",
+      "days_waiting_30",
+      "fee_50"
+    ],
+    "coef": [
+      -0.24878,
+      0.00275,
+      0.61615,
+      1.09865,
+      -1.61945,
+      -0.18615,
+      0.75423,
+      0.127,
+      0.14169
+    ],
+    "intercept": -0.40054,
+    "metrics": {
+      "auc": 0.6646,
+      "brier": 0.207,
+      "logloss": 0.6021,
+      "baseline_auc": 0.5,
+      "baseline_brier": 0.2251,
+      "positive_rate": 0.3372
+    }
+  },
+  "propensity": {
+    "features": [
+      "match_score",
+      "swipes_session",
+      "streak",
+      "sponsor_match",
+      "urgency",
+      "ask_usd",
+      "photo_quality"
+    ],
+    "coef": [
+      2.40454,
+      0.05107,
+      0.12072,
+      0.55055,
+      1.04874,
+      -0.05363,
+      0.95045
+    ],
+    "intercept": -2.65213,
+    "metrics": {
+      "auc": 0.7513,
+      "brier": 0.1956,
+      "logloss": 0.5715,
+      "baseline_auc": 0.5,
+      "baseline_brier": 0.239,
+      "positive_rate": 0.3964
+    }
+  },
+  "ask_grid": [
+    3,
+    5,
+    10,
+    15,
+    25,
+    50
+  ],
+  "amount_factor": 1.107,
+  "training_rows": 60000,
+  "data_note": "Synthetic data, documented generating process; no live PetFinder.my data used."
+}

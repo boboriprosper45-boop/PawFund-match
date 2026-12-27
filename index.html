@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PawFund Match — swipe, match, fund a rescue</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#fff7ed;color:#1f2937}
+header{background:#7c2d12;color:#fff;padding:18px;text-align:center}
+main{max-width:760px;margin:auto;padding:16px}
+.card{background:#fff;border-radius:18px;box-shadow:0 8px 30px #0002;padding:20px;text-align:center}
+.face{font-size:96px;line-height:1.1}
+.bar{height:10px;background:#fed7aa;border-radius:99px;overflow:hidden}
+.fill{height:100%;background:#ea580c;transition:width .4s}
+button{border:0;border-radius:99px;padding:13px 20px;margin:6px;font-size:16px;cursor:pointer}
+.like{background:#16a34a;color:#fff}.skip{background:#e5e7eb}.donate{background:#ea580c;color:#fff;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.stat{background:#fff;border-radius:14px;padding:12px;text-align:center;box-shadow:0 4px 16px #0001}
+.stat b{font-size:22px;display:block}
+small{color:#6b7280}
+</style></head><body>
+<header><h1>🐾 PawFund Match</h1><p>Swipe to match. Sponsors match your engagement. Rescues get funded.</p></header>
+<main>
+<div class="grid">
+<div class="stat"><b id="swipes">0</b>swipes</div>
+<div class="stat"><b id="matched">0</b>matches</div>
+<div class="stat"><b id="raised">$0</b>raised (simulated)</div>
+<div class="stat"><b id="sponsor">$0</b>sponsor match</div>
+</div>
+<div class="card" id="card"></div>
+<p><small>Demo animals are fictional. Donations are simulated — no real payment is taken.
+Models run entirely in your browser: hosting + inference cost ≈ $0 per 1,000 users on static hosting.</small></p>
+<div class="card" style="text-align:left">
+<h3>How the ML works</h3>
+<p><b>Urgency model</b> (AUC 0.66) predicts which animals will still be waiting in 90 days, so the feed promotes overlooked seniors and special-needs pets instead of only the cutest puppies.</p>
+<p><b>Donation propensity model</b> (AUC 0.75) scores each donor–animal pair from match, streak, sponsor-match and urgency.</p>
+<p><b>Ask optimizer</b> chooses the donation amount with the highest expected value for you, instead of showing everyone the same “Donate $50” button.</p>
+<p><small>Trained on 60,000 synthetic records with a documented generating process. No live PetFinder.my data was scraped or queried.</small></p>
+</div>
+</main>
+<script>
+const MODEL={
+ urgency:{coef:[-0.24878,0.00275,0.61615,1.09865,-1.61945,-0.18615,0.75423,0.127,0.14169],intercept:-0.40054},
+ propensity:{coef:[2.40454,0.05107,0.12072,0.55055,1.04874,-0.05363,0.95045],intercept:-2.65213}};
+const sigmoid=z=>1/(1+Math.exp(-z));
+const dot=(c,x)=>c.reduce((s,v,i)=>s+v*x[i],0);
+const ANIMALS=[
+ {name:"Biscuit",face:"🐶",dog:1,age:8,special:0,photo:.55,story:220,cap:.8,wait:210,fee:40,tag:"Gentle senior who loves slow walks",shelter:"Hope Shelter, KL"},
+ {name:"Miso",face:"🐱",dog:0,age:1,special:0,photo:.92,story:180,cap:.5,wait:20,fee:60,tag:"Playful kitten, champion napper",shelter:"Paws Rescue, Penang"},
+ {name:"Rocky",face:"🐕",dog:1,age:4,special:1,photo:.48,story:340,cap:.9,wait:390,fee:30,tag:"Three-legged hero, fastest zoomies",shelter:"Hope Shelter, KL"},
+ {name:"Luna",face:"🐈‍⬛",dog:0,age:3,special:0,photo:.7,story:150,cap:.6,wait:95,fee:50,tag:"Shy at first, loyal forever",shelter:"Second Chance, JB"},
+ {name:"Grandpa Milo",face:"🐶",dog:1,age:12,special:1,photo:.4,story:410,cap:.85,wait:520,fee:20,tag:"Deaf, dignified, loves chicken",shelter:"Golden Years Rescue"},
+ {name:"Pepper",face:"🐱",dog:0,age:2,special:0,photo:.85,story:130,cap:.45,wait:35,fee:55,tag:"Tiny cat, enormous opinions",shelter:"Paws Rescue, Penang"},
+ {name:"Sasha",face:"🐕‍🦺",dog:1,age:6,special:0,photo:.62,story:260,cap:.75,wait:180,fee:45,tag:"Ex-street dog, now a couch expert",shelter:"Second Chance, JB"},
+ {name:"Tofu",face:"🐈",dog:0,age:9,special:1,photo:.5,story:300,cap:.88,wait:430,fee:25,tag:"Diabetic cat needing daily care",shelter:"Golden Years Rescue"}];
+let i=0,swipes=0,matched=0,raised=0,sponsor=0,streak=0,likes=0;
+const $=id=>document.getElementById(id);
+function urgency(a){const x=[a.dog,a.age,a.age>8?1:0,a.special,a.photo,a.story/100,a.cap,a.wait/30,a.fee/50];
+ return sigmoid(MODEL.urgency.intercept+dot(MODEL.urgency.coef,x));}
+function propensity(a,ask){const match=Math.min(1,.35+likes*.12);
+ const x=[match,swipes,streak,1,urgency(a),ask,a.photo];
+ return sigmoid(MODEL.propensity.intercept+dot(MODEL.propensity.coef,x));}
+function bestAsk(a){let best=5,bestEv=-1;
+ for(const ask of [3,5,10,15,25,50]){const ev=propensity(a,ask)*(4+1.9*Math.sqrt(ask))*1.107;
+  if(ev>bestEv){bestEv=ev;best=ask;}}return best;}
+function render(){const a=ANIMALS[i%ANIMALS.length],u=urgency(a),ask=bestAsk(a),p=propensity(a,ask);
+ $("card").innerHTML=`<div class="face">${a.face}</div><h2>${a.name}</h2>
+ <p>${a.tag}<br><small>${a.shelter} · waiting ${a.wait} days${a.special?" · special needs":""}</small></p>
+ <p style="text-align:left"><b>Rescue urgency</b> ${(u*100).toFixed(0)}%</p>
+ <div class="bar"><div class="fill" style="width:${u*100}%"></div></div>
+ <p><small>Your match score ${(Math.min(1,.35+likes*.12)*100).toFixed(0)}% · donation propensity ${(p*100).toFixed(0)}% · sponsor doubles gifts today</small></p>
+ <button class="skip" onclick="act(false)">✕ Skip</button>
+ <button class="like" onclick="act(true)">♥ Match</button>
+ <button class="donate" onclick="donate(${ask})">Donate $${ask} (simulated)</button>
+ <p><small>Ask amount chosen by the optimizer for you — not a one-size-fits-all button.</small></p>`;
+ $("swipes").textContent=swipes;$("matched").textContent=matched;
+ $("raised").textContent="$"+raised.toFixed(0);$("sponsor").textContent="$"+sponsor.toFixed(0);}
+function act(like){swipes++;if(like){matched++;likes++;streak++;sponsor+=0.10;raised+=0.10;}else streak=0;i++;render();}
+function donate(ask){raised+=ask*2;sponsor+=ask;swipes++;matched++;likes++;
+ $("card").innerHTML=`<div class="face">🎉</div><h2>Thank you!</h2>
+ <p>Your simulated $${ask} gift was doubled by a sponsor to <b>$${ask*2}</b> for ${ANIMALS[i%ANIMALS.length].shelter}.</p>
+ <p><small>In production this settles via the platform payment rail to the verified shelter account, with a receipt and impact update.</small></p>
+ <button class="donate" onclick="i++;render()">Meet the next rescue</button>`;
+ $("swipes").textContent=swipes;$("matched").textContent=matched;
+ $("raised").textContent="$"+raised.toFixed(0);$("sponsor").textContent="$"+sponsor.toFixed(0);}
+render();
+</script></body></html>
