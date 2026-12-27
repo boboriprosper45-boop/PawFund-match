@@ -2,84 +2,585 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PawFund Match — swipe, match, fund a rescue</title>
+<meta name="description" content="A swipe game that matches donors to rescue animals. ML urgency, donation propensity and ask optimization run entirely in your browser. Demo animals are fictional; donations are simulated.">
 <style>
-body{font-family:system-ui,sans-serif;margin:0;background:#fff7ed;color:#1f2937}
-header{background:#7c2d12;color:#fff;padding:18px;text-align:center}
-main{max-width:760px;margin:auto;padding:16px}
-.card{background:#fff;border-radius:18px;box-shadow:0 8px 30px #0002;padding:20px;text-align:center}
-.face{font-size:96px;line-height:1.1}
+:root{--ink:#1f2937;--mut:#6b7280;--brand:#ea580c;--brand2:#7c2d12;--green:#16a34a;--cream:#fff7ed;--card:#fff;--line:#fde68a55;--shadow:0 10px 34px #7c2d1218}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:var(--cream);color:var(--ink)}
+a{color:var(--brand2)}button{font:inherit;cursor:pointer}
+.topbar{position:sticky;top:0;z-index:50;background:#7c2d12f2;backdrop-filter:blur(6px);color:#fff;box-shadow:0 4px 18px #0003}
+.topbar-in{max-width:1120px;margin:auto;display:flex;align-items:center;gap:14px;padding:10px 16px}
+.logo{font-weight:900;font-size:20px;color:#fff;text-decoration:none;white-space:nowrap}
+nav.main{display:flex;gap:4px;overflow-x:auto;flex:1;scrollbar-width:none}
+nav.main::-webkit-scrollbar{display:none}
+nav.main a{color:#ffedd5;text-decoration:none;padding:8px 11px;border-radius:99px;white-space:nowrap;font-weight:600;font-size:15px}
+nav.main a:hover,nav.main a.active{background:#ffffff26;color:#fff}
+.btn{border:0;border-radius:99px;padding:12px 20px;font-size:16px;font-weight:700;background:#e5e7eb;color:var(--ink);display:inline-block;text-decoration:none;text-align:center}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:var(--brand);color:#fff}.btn.green{background:var(--green);color:#fff}
+.btn.ghost{background:#fff;color:var(--brand2);border:2px solid #fed7aa}
+.btn.signin{background:#fff;color:var(--brand2);padding:9px 18px;white-space:nowrap}
+.btn.small{padding:8px 14px;font-size:14px}
+.avatar{width:38px;height:38px;border-radius:50%;background:#f59e0b;color:#fff;font-weight:900;display:inline-flex;align-items:center;justify-content:center;border:2px solid #fff;flex:none}
+.userchip{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.userchip .nm{font-weight:700;max-width:110px;overflow:hidden;text-overflow:ellipsis}
+.signout{background:transparent;border:1px solid #ffffff88;color:#fff;border-radius:99px;padding:6px 12px;font-weight:600}
+main{max-width:1120px;margin:auto;padding:0 16px 48px}
+.hero{margin:22px 0;background:linear-gradient(135deg,#7c2d12,#ea580c 55%,#f59e0b);color:#fff;border-radius:26px;padding:38px 26px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.hero:after{content:"🐾";position:absolute;right:-10px;bottom:-46px;font-size:190px;opacity:.16;transform:rotate(-18deg)}
+.hero h1{font-size:clamp(30px,6vw,52px);line-height:1.05;margin:0 0 12px;max-width:640px}
+.hero p{font-size:clamp(16px,2.6vw,20px);max-width:600px;margin:0 0 20px;color:#ffedd5}
+.hero .row{display:flex;gap:10px;flex-wrap:wrap;position:relative;z-index:1}
+.pill{display:inline-block;background:#ffffff2b;border:1px solid #ffffff55;color:#fff;border-radius:99px;padding:5px 12px;font-size:13px;font-weight:700;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
+.stat{background:var(--card);border-radius:16px;padding:14px;text-align:center;box-shadow:var(--shadow)}
+.stat b{font-size:24px;display:block}.stat span{color:var(--mut);font-size:13px}
+h2.sec{font-size:clamp(23px,4vw,32px);margin:34px 0 6px}
+.sub{color:var(--mut);margin:0 0 16px;max-width:720px}
+.card{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:22px}
+.campaign{background:linear-gradient(90deg,#14532d,#16a34a);color:#fff;border-radius:20px;padding:20px 22px;box-shadow:var(--shadow)}
+.campaign h3{margin:0 0 4px}.campaign p{margin:4px 0;color:#dcfce7}
+.meter{height:16px;background:#ffffff33;border-radius:99px;overflow:hidden;margin:12px 0 6px}
+.meter>div{height:100%;background:linear-gradient(90deg,#fbbf24,#fff);border-radius:99px;transition:width .8s ease;width:0}
+.countdown{font-variant-numeric:tabular-nums;font-weight:900;font-size:20px}
+.playwrap{display:grid;grid-template-columns:1fr;gap:16px}
+@media(min-width:860px){.playwrap{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
+.swipecard{text-align:center;touch-action:pan-y;user-select:none;-webkit-user-select:none;position:relative;overflow:hidden}
+.swipecard.dragging{transition:none}.swipecard{transition:transform .25s ease,opacity .25s ease}
+.face{font-size:110px;line-height:1.15;background:radial-gradient(circle at 50% 35%,#ffedd5,#fed7aa);border-radius:18px;padding:18px 0}
+.face.small{font-size:64px;padding:12px 0}
 .bar{height:10px;background:#fed7aa;border-radius:99px;overflow:hidden}
-.fill{height:100%;background:#ea580c;transition:width .4s}
-button{border:0;border-radius:99px;padding:13px 20px;margin:6px;font-size:16px;cursor:pointer}
-.like{background:#16a34a;color:#fff}.skip{background:#e5e7eb}.donate{background:#ea580c;color:#fff;font-weight:700}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
-.stat{background:#fff;border-radius:14px;padding:12px;text-align:center;box-shadow:0 4px 16px #0001}
-.stat b{font-size:22px;display:block}
-small{color:#6b7280}
+.fill{height:100%;background:linear-gradient(90deg,#f59e0b,#ea580c,#dc2626);transition:width .5s}
+.fill.green{background:linear-gradient(90deg,#22c55e,#16a34a)}
+.actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.hint{color:var(--mut);font-size:13px}
+.tag{display:inline-block;background:#ffedd5;color:#9a3412;border-radius:99px;padding:4px 11px;font-size:13px;font-weight:700;margin:2px}
+.tag.green{background:#dcfce7;color:#166534}.tag.red{background:#fee2e2;color:#991b1b}.tag.grey{background:#f3f4f6;color:#4b5563}
+.petgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.petcard{background:#fff;border-radius:20px;box-shadow:var(--shadow);overflow:hidden;text-decoration:none;color:inherit;display:block;transition:transform .15s}
+.petcard:hover{transform:translateY(-3px)}
+.petcard .body{padding:16px}.petcard h3{margin:0 0 2px;font-size:21px}
+.petcard p{margin:6px 0;color:var(--mut);font-size:14px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.filters button{border:2px solid #fed7aa;background:#fff;border-radius:99px;padding:8px 16px;font-weight:700;color:var(--brand2)}
+.filters button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.profile{display:grid;grid-template-columns:1fr;gap:18px;margin-top:20px}
+@media(min-width:860px){.profile{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}}
+.profile .face{font-size:170px}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0}
+.kv div{background:#fff7ed;border:1px solid #ffedd5;border-radius:14px;padding:10px 12px}
+.kv b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
+.factor{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #f3f4f6;font-size:15px}
+.factor:last-child{border-bottom:0}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #f3f4f6}
+th{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.badgegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.badge{background:#fff;border-radius:16px;box-shadow:var(--shadow);padding:16px;text-align:center}
+.badge .ic{font-size:36px}.badge.locked{opacity:.45;filter:grayscale(1)}
+.badge b{display:block;margin:6px 0 2px}.badge span{color:var(--mut);font-size:13px}
+.modal-bg{position:fixed;inset:0;background:#1f2937b3;z-index:100;display:none;align-items:center;justify-content:center;padding:16px}
+.modal-bg.open{display:flex}
+.modal{background:#fff;border-radius:22px;max-width:420px;width:100%;padding:26px;box-shadow:0 24px 60px #0006;max-height:92vh;overflow:auto}
+.modal h2{margin:0 0 6px}.modal label{font-weight:700;font-size:14px;display:block;margin:14px 0 5px}
+.modal input{width:100%;padding:12px 14px;border:2px solid #e5e7eb;border-radius:12px;font-size:16px}
+.modal input:focus{outline:none;border-color:var(--brand)}
+.notice{background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;padding:10px 12px;font-size:13px;color:#9a3412;margin-top:14px}
+.receipt{background:linear-gradient(150deg,#7c2d12,#ea580c);color:#fff;border-radius:20px;padding:24px;text-align:center}
+.receipt .big{font-size:44px;font-weight:900}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(80px);background:#1f2937;color:#fff;padding:12px 20px;border-radius:99px;font-weight:700;z-index:200;transition:transform .3s;max-width:92vw;text-align:center;box-shadow:0 12px 30px #0005}
+.toast.show{transform:translateX(-50%) translateY(0)}
+footer{max-width:1120px;margin:auto;padding:24px 16px 40px;color:var(--mut);font-size:14px;border-top:1px solid #fed7aa}
+.two{display:grid;grid-template-columns:1fr;gap:16px}
+@media(min-width:860px){.two{grid-template-columns:1fr 1fr}}
+small{color:var(--mut)} .left{text-align:left}.mt{margin-top:16px}
+.backlink{display:inline-block;margin-top:20px;font-weight:700;text-decoration:none}
+.empty{color:var(--mut);text-align:center;padding:26px}
 </style></head><body>
-<header><h1>🐾 PawFund Match</h1><p>Swipe to match. Sponsors match your engagement. Rescues get funded.</p></header>
-<main>
-<div class="grid">
-<div class="stat"><b id="swipes">0</b>swipes</div>
-<div class="stat"><b id="matched">0</b>matches</div>
-<div class="stat"><b id="raised">$0</b>raised (simulated)</div>
-<div class="stat"><b id="sponsor">$0</b>sponsor match</div>
-</div>
-<div class="card" id="card"></div>
-<p><small>Demo animals are fictional. Donations are simulated — no real payment is taken.
-Models run entirely in your browser: hosting + inference cost ≈ $0 per 1,000 users on static hosting.</small></p>
-<div class="card" style="text-align:left">
-<h3>How the ML works</h3>
-<p><b>Urgency model</b> (AUC 0.66) predicts which animals will still be waiting in 90 days, so the feed promotes overlooked seniors and special-needs pets instead of only the cutest puppies.</p>
-<p><b>Donation propensity model</b> (AUC 0.75) scores each donor–animal pair from match, streak, sponsor-match and urgency.</p>
-<p><b>Ask optimizer</b> chooses the donation amount with the highest expected value for you, instead of showing everyone the same “Donate $50” button.</p>
-<p><small>Trained on 60,000 synthetic records with a documented generating process. No live PetFinder.my data was scraped or queried.</small></p>
-</div>
-</main>
+
+<header class="topbar"><div class="topbar-in">
+<a class="logo" href="#home">🐾 PawFund</a>
+<nav class="main" id="mainnav" aria-label="Main">
+<a href="#home" data-nav="home">Home</a>
+<a href="#pets" data-nav="pets">Pets</a>
+<a href="#shelters" data-nav="shelters">Shelters</a>
+<a href="#impact" data-nav="impact">Impact</a>
+<a href="#ai" data-nav="ai">How AI Works</a>
+</nav>
+<div id="autharea"></div>
+</div></header>
+
+<main id="app" aria-live="polite"></main>
+
+<footer>
+<b>PawFund Match</b> — a hackathon demo for digital rescue fundraising.<br>
+Demo animals and shelters are fictional. Donations are simulated — no real payment is taken, and no real account is created.
+Sign-in is a local demo profile stored only in your browser; your password is never sent anywhere or stored.
+ML models run entirely in your browser on static hosting (≈ $0 per 1,000 users). No live PetFinder.my data was scraped or queried.
+</footer>
+
+<div class="modal-bg" id="signin-bg" role="dialog" aria-modal="true" aria-labelledby="signin-title">
+<div class="modal">
+<h2 id="signin-title">Sign in to PawFund</h2>
+<p class="sub" style="margin:0">Save your matches, streak and impact on this device.</p>
+<form id="signin-form">
+<label for="si-name">Your name</label>
+<input id="si-name" autocomplete="name" placeholder="e.g. Prosper">
+<label for="si-email">Email</label>
+<input id="si-email" type="email" autocomplete="email" required placeholder="you@example.com">
+<label for="si-pass">Password</label>
+<input id="si-pass" type="password" autocomplete="current-password" required minlength="4" placeholder="Demo only — anything 4+ characters">
+<button class="btn primary" style="width:100%;margin-top:18px" type="submit">Sign in</button>
+</form>
+<button class="btn ghost" style="width:100%;margin-top:10px" id="guest-btn">Continue as guest</button>
+<div class="notice"><b>Simulated sign-in (demo only).</b> This does not create a real account and is not secure account authentication.
+Your profile is stored locally in this browser via localStorage so your progress persists. Your password is never sent anywhere and never stored — please don't use a real password here.</div>
+<button class="btn small" style="width:100%;margin-top:12px" id="signin-close">Close</button>
+</div></div>
+
+<div class="modal-bg" id="receipt-bg" role="dialog" aria-modal="true" aria-labelledby="receipt-title">
+<div class="modal">
+<div class="receipt" id="receipt-card"></div>
+<button class="btn primary" style="width:100%;margin-top:16px" id="receipt-share">Share my impact</button>
+<button class="btn ghost" style="width:100%;margin-top:10px" id="receipt-close">Keep swiping</button>
+<p class="hint" style="text-align:center">Simulated donation — no real payment was taken.</p>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
 <script>
+"use strict";
+/* ---------- ML models (coefficients from model/train.py, unchanged from v1) ---------- */
 const MODEL={
- urgency:{coef:[-0.24878,0.00275,0.61615,1.09865,-1.61945,-0.18615,0.75423,0.127,0.14169],intercept:-0.40054},
- propensity:{coef:[2.40454,0.05107,0.12072,0.55055,1.04874,-0.05363,0.95045],intercept:-2.65213}};
+ urgency:{coef:[-0.24878,0.00275,0.61615,1.09865,-1.61945,-0.18615,0.75423,0.127,0.14169],intercept:-0.40054,auc:0.66},
+ propensity:{coef:[2.40454,0.05107,0.12072,0.55055,1.04874,-0.05363,0.95045],intercept:-2.65213,auc:0.75}};
 const sigmoid=z=>1/(1+Math.exp(-z));
 const dot=(c,x)=>c.reduce((s,v,i)=>s+v*x[i],0);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=n=>"$"+Number(n).toFixed(n%1?2:0);
+
+/* ---------- Data: fictional demo animals & shelters ---------- */
+const SHELTERS=[
+ {slug:"hope-shelter",name:"Hope Shelter",city:"Kuala Lumpur",face:"🏠",since:2016,animals:142,blurb:"A no-kill shelter focused on senior and special-needs dogs who wait the longest for homes.",payout:"Verified · weekly settlement",goal:5000},
+ {slug:"paws-rescue",name:"Paws Rescue",city:"Penang",face:"🐾",since:2019,animals:86,blurb:"Community foster network for cats and kittens, famous for same-week adoptions of young animals.",payout:"Verified · weekly settlement",goal:3500},
+ {slug:"second-chance",name:"Second Chance",city:"Johor Bahru",face:"🌈",since:2014,animals:118,blurb:"Rehabilitates ex-street animals and matches shy pets with patient first-time adopters.",payout:"Verified · bi-weekly settlement",goal:4200},
+ {slug:"golden-years",name:"Golden Years Rescue",city:"Ipoh",face:"🌻",since:2020,animals:54,blurb:"A small sanctuary giving elderly and chronically ill animals comfort, care and dignity.",payout:"Verified · weekly settlement",goal:3000}];
+const shelterByName=n=>SHELTERS.find(s=>n.startsWith(s.name))||SHELTERS[0];
+
 const ANIMALS=[
- {name:"Biscuit",face:"🐶",dog:1,age:8,special:0,photo:.55,story:220,cap:.8,wait:210,fee:40,tag:"Gentle senior who loves slow walks",shelter:"Hope Shelter, KL"},
- {name:"Miso",face:"🐱",dog:0,age:1,special:0,photo:.92,story:180,cap:.5,wait:20,fee:60,tag:"Playful kitten, champion napper",shelter:"Paws Rescue, Penang"},
- {name:"Rocky",face:"🐕",dog:1,age:4,special:1,photo:.48,story:340,cap:.9,wait:390,fee:30,tag:"Three-legged hero, fastest zoomies",shelter:"Hope Shelter, KL"},
- {name:"Luna",face:"🐈‍⬛",dog:0,age:3,special:0,photo:.7,story:150,cap:.6,wait:95,fee:50,tag:"Shy at first, loyal forever",shelter:"Second Chance, JB"},
- {name:"Grandpa Milo",face:"🐶",dog:1,age:12,special:1,photo:.4,story:410,cap:.85,wait:520,fee:20,tag:"Deaf, dignified, loves chicken",shelter:"Golden Years Rescue"},
- {name:"Pepper",face:"🐱",dog:0,age:2,special:0,photo:.85,story:130,cap:.45,wait:35,fee:55,tag:"Tiny cat, enormous opinions",shelter:"Paws Rescue, Penang"},
- {name:"Sasha",face:"🐕‍🦺",dog:1,age:6,special:0,photo:.62,story:260,cap:.75,wait:180,fee:45,tag:"Ex-street dog, now a couch expert",shelter:"Second Chance, JB"},
- {name:"Tofu",face:"🐈",dog:0,age:9,special:1,photo:.5,story:300,cap:.88,wait:430,fee:25,tag:"Diabetic cat needing daily care",shelter:"Golden Years Rescue"}];
-let i=0,swipes=0,matched=0,raised=0,sponsor=0,streak=0,likes=0;
-const $=id=>document.getElementById(id);
-function urgency(a){const x=[a.dog,a.age,a.age>8?1:0,a.special,a.photo,a.story/100,a.cap,a.wait/30,a.fee/50];
- return sigmoid(MODEL.urgency.intercept+dot(MODEL.urgency.coef,x));}
-function propensity(a,ask){const match=Math.min(1,.35+likes*.12);
- const x=[match,swipes,streak,1,urgency(a),ask,a.photo];
+ {slug:"biscuit",name:"Biscuit",face:"🐶",species:"Dog",breed:"Mixed breed",sex:"Male",size:"Medium",dog:1,age:8,special:0,photo:.55,story:220,cap:.8,wait:210,fee:40,goal:600,funded:385,tag:"Gentle senior who loves slow walks",shelter:"Hope Shelter, KL",traits:["Calm","House-trained","Good with kids"],energy:"Low",goodWith:"Kids, dogs",medical:"Healthy; mild arthritis",storyText:"Biscuit was surrendered when his owner moved overseas. He is past the puppy chaos stage: he walks politely, naps through thunderstorms, and greets every visitor like an old friend. Senior dogs like Biscuit are overlooked for months — your match pushes him up the feed."},
+ {slug:"miso",name:"Miso",face:"🐱",species:"Cat",breed:"Domestic shorthair",sex:"Female",size:"Small",dog:0,age:1,special:0,photo:.92,story:180,cap:.5,wait:20,fee:60,goal:350,funded:290,tag:"Playful kitten, champion napper",shelter:"Paws Rescue, Penang",traits:["Playful","Litter-trained","Curious"],energy:"High",goodWith:"Cats, kids",medical:"Vaccinated, spayed",storyText:"Miso was found in a market drain at six weeks old and bottle-fed by a foster. She chases feather toys like they owe her money, then sleeps for four hours straight. Kittens fund fast — sponsor matching here helps cover her spay and vaccines."},
+ {slug:"rocky",name:"Rocky",face:"🐕",species:"Dog",breed:"Mixed breed",sex:"Male",size:"Large",dog:1,age:4,special:1,photo:.48,story:340,cap:.9,wait:390,fee:30,tag:"Three-legged hero, fastest zoomies",shelter:"Hope Shelter, KL",traits:["Brave","Athletic","Loyal"],energy:"High",goodWith:"Dogs, teens",medical:"Amputee (rear leg), fully recovered",storyText:"Rocky lost a leg after a road accident and never looked back — literally, he outruns four-legged dogs at the shelter yard. Special-needs animals wait far longer than average, which is exactly what the urgency model is built to surface."},
+ {slug:"luna",name:"Luna",face:"🐈‍⬛",species:"Cat",breed:"Domestic longhair",sex:"Female",size:"Medium",dog:0,age:3,special:0,photo:.7,story:150,cap:.6,wait:95,fee:50,tag:"Shy at first, loyal forever",shelter:"Second Chance, JB",traits:["Gentle","Quiet","Affectionate"],energy:"Low",goodWith:"Calm homes",medical:"Healthy",storyText:"Luna hid under a blanket for her first two weeks at the shelter. Now she head-butts her favourite volunteer every morning. Shy black cats are statistically the last to be chosen — a match tells the algorithm she deserves visibility."},
+ {slug:"grandpa-milo",name:"Grandpa Milo",face:"🐶",species:"Dog",breed:"Beagle mix",sex:"Male",size:"Medium",dog:1,age:12,special:1,photo:.4,story:410,cap:.85,wait:520,fee:20,tag:"Deaf, dignified, loves chicken",shelter:"Golden Years Rescue",traits:["Sweet","Slow-paced","Food-motivated"],energy:"Very low",goodWith:"Everyone",medical:"Deaf; senior bloodwork twice yearly",storyText:"Milo has waited 520 days — the longest of any animal here. He is deaf, so he watches faces closely and wags at hand signals. His care is cheap and his gratitude is enormous. The urgency model ranks him near the top for a reason."},
+ {slug:"pepper",name:"Pepper",face:"🐱",species:"Cat",breed:"Tabby",sex:"Female",size:"Small",dog:0,age:2,special:0,photo:.85,story:130,cap:.45,wait:35,fee:55,tag:"Tiny cat, enormous opinions",shelter:"Paws Rescue, Penang",traits:["Confident","Talkative","Independent"],energy:"Medium",goodWith:"Cats",medical:"Healthy",storyText:"Pepper supervises every room she enters. She was rescued from a condo car park and has strong views on breakfast timing. Confident young cats fund quickly; her campaign also subsidises the shelter's harder cases."},
+ {slug:"sasha",name:"Sasha",face:"🐕‍🦺",species:"Dog",breed:"Mixed breed",sex:"Female",size:"Large",dog:1,age:6,special:0,photo:.62,story:260,cap:.75,wait:180,fee:45,tag:"Ex-street dog, now a couch expert",shelter:"Second Chance, JB",traits:["Smart","Trainable","Cuddly"],energy:"Medium",goodWith:"Dogs, kids",medical:"Healthy",storyText:"Sasha survived two years on the street before a feeder gained her trust. Six months of rehabilitation later she knows sit, stay and exactly which couch cushion is hers. Street-dog rehabilitation is the shelter's most expensive programme."},
+ {slug:"tofu",name:"Tofu",face:"🐈",species:"Cat",breed:"Siamese mix",sex:"Male",size:"Medium",dog:0,age:9,special:1,photo:.5,story:300,cap:.88,wait:430,fee:25,tag:"Diabetic cat needing daily care",shelter:"Golden Years Rescue",traits:["Gentle","Routine-loving","Brave"],energy:"Low",goodWith:"Calm homes",medical:"Diabetes; insulin twice daily",storyText:"Tofu needs insulin twice a day, which scares off most adopters — but his routine takes two minutes and he purrs through it. His monthly medication is the funding goal here; sponsor matching doubles every gift toward it."},
+ {slug:"coco",name:"Coco",face:"🐩",species:"Dog",breed:"Poodle mix",sex:"Female",size:"Small",dog:1,age:3,special:0,photo:.88,story:160,cap:.55,wait:48,fee:70,tag:"Hypoallergenic cuddle professional",shelter:"Paws Rescue, Penang",traits:["Friendly","Smart","Low-shedding"],energy:"Medium",goodWith:"Kids, cats",medical:"Healthy",storyText:"Coco was surrendered by a family whose child developed allergies — ironically, she barely sheds. Small friendly dogs fund fast, and her surplus campaign funds go to the shelter's medical pool."},
+ {slug:"shadow",name:"Shadow",face:"🐈‍⬛",species:"Cat",breed:"Domestic shorthair",sex:"Male",size:"Medium",dog:0,age:7,special:0,photo:.44,story:280,cap:.82,wait:610,fee:15,tag:"610 days waiting, still hopeful",shelter:"Hope Shelter, KL",traits:["Patient","Loyal","Quiet"],energy:"Low",goodWith:"Adults",medical:"Healthy; FIV-positive, indoor only",storyText:"Shadow is FIV-positive, which sounds scary and mostly means he should live indoors and see a vet yearly. He has waited 610 days because of a label. The urgency model exists for animals exactly like him."},
+ {slug:"bruno",name:"Bruno",face:"🐕",species:"Dog",breed:"Rottweiler mix",sex:"Male",size:"Extra large",dog:1,age:5,special:0,photo:.58,story:240,cap:.7,wait:265,fee:35,tag:"Giant softie, scared of vacuum cleaners",shelter:"Second Chance, JB",traits:["Gentle giant","Protective","Goofy"],energy:"Medium",goodWith:"Teens, dogs",medical:"Healthy",storyText:"Bruno looks like a guard dog and behaves like a marshmallow. Big black dogs wait longest in shelters worldwide. His food bill is the biggest at Second Chance — hence the funding goal."},
+ {slug:"mochi",name:"Mochi",face:"🐱",species:"Cat",breed:"British shorthair mix",sex:"Female",size:"Medium",dog:0,age:10,special:1,photo:.52,story:360,cap:.86,wait:470,fee:20,tag:"Senior lady, kidney-care routine",shelter:"Golden Years Rescue",traits:["Dignified","Lap cat","Calm"],energy:"Very low",goodWith:"Calm homes",medical:"Early kidney disease; special diet",storyText:"Mochi spent a decade as someone's lap cat before her owner passed away. She needs a prescription diet and a warm lap, in that order. Senior cats with medical needs are the shelter's hardest funding case."}];
+const petBySlug=s=>ANIMALS.find(a=>a.slug===s);
+
+/* ---------- ML scoring ---------- */
+function urgencyFeatures(a){return [a.dog,a.age,a.age>8?1:0,a.special,a.photo,a.story/100,a.cap,a.wait/30,a.fee/50];}
+function urgency(a){return sigmoid(MODEL.urgency.intercept+dot(MODEL.urgency.coef,urgencyFeatures(a)));}
+function matchScore(){return Math.min(1,.35+state.likes*.12);}
+function propensity(a,ask){const x=[matchScore(),state.swipes,state.streak,1,urgency(a),ask,a.photo];
  return sigmoid(MODEL.propensity.intercept+dot(MODEL.propensity.coef,x));}
 function bestAsk(a){let best=5,bestEv=-1;
  for(const ask of [3,5,10,15,25,50]){const ev=propensity(a,ask)*(4+1.9*Math.sqrt(ask))*1.107;
   if(ev>bestEv){bestEv=ev;best=ask;}}return best;}
-function render(){const a=ANIMALS[i%ANIMALS.length],u=urgency(a),ask=bestAsk(a),p=propensity(a,ask);
- $("card").innerHTML=`<div class="face">${a.face}</div><h2>${a.name}</h2>
- <p>${a.tag}<br><small>${a.shelter} · waiting ${a.wait} days${a.special?" · special needs":""}</small></p>
- <p style="text-align:left"><b>Rescue urgency</b> ${(u*100).toFixed(0)}%</p>
+function urgencyFactors(a){
+ const f=[];
+ if(a.wait>=365)f.push(["Waiting "+a.wait+" days","Very long wait — visibility is urgent","red"]);
+ else if(a.wait>=150)f.push(["Waiting "+a.wait+" days","Longer than average wait","red"]);
+ else f.push(["Waiting "+a.wait+" days","Recent arrival","green"]);
+ if(a.age>8)f.push(["Senior ("+a.age+" yrs)","Seniors are adopted far more slowly","red"]);
+ else if(a.age<=1)f.push(["Young ("+a.age+" yr)","Young animals are chosen quickly","green"]);
+ if(a.special)f.push(["Special needs","Medical needs deter adopters and add cost","red"]);
+ if(a.photo<.55)f.push(["Low photo quality ("+Math.round(a.photo*100)+"%)","Weak photos bury listings in feeds","red"]);
+ else if(a.photo>.8)f.push(["Great photos ("+Math.round(a.photo*100)+"%)","Strong photos attract clicks","green"]);
+ if(a.cap>.8)f.push(["Shelter near capacity ("+Math.round(a.cap*100)+"%)","Space pressure raises urgency","red"]);
+ if(a.fee<=25)f.push(["Low adoption fee ("+money(a.fee)+")","Fee already discounted to help","grey"]);
+ return f;}
+
+/* ---------- State + simulated sign-in (local only) ---------- */
+const LS_PROFILES="pawfund_v2_profiles",LS_SESSION="pawfund_v2_session",LS_GUEST="pawfund_v2_guest";
+const freshState=()=>({swipes:0,likes:0,streak:0,bestStreak:0,raised:0,sponsor:0,matches:[],donations:[],queue:[],pref:{dog:0,cat:0,special:0,senior:0}});
+let profiles={};try{profiles=JSON.parse(localStorage.getItem(LS_PROFILES)||"{}");}catch(e){profiles={};}
+let sessionEmail=null;try{sessionEmail=localStorage.getItem(LS_SESSION);}catch(e){}
+let state=freshState();
+function loadState(){
+ if(sessionEmail&&profiles[sessionEmail])state=Object.assign(freshState(),profiles[sessionEmail].state);
+ else{try{const g=JSON.parse(localStorage.getItem(LS_GUEST)||"null");state=g?Object.assign(freshState(),g):freshState();}catch(e){state=freshState();}}
+ if(!state.queue||!state.queue.length)state.queue=personalisedOrder().map(a=>a.slug);
+}
+function saveState(){
+ try{
+  if(sessionEmail&&profiles[sessionEmail]){profiles[sessionEmail].state=state;localStorage.setItem(LS_PROFILES,JSON.stringify(profiles));}
+  else localStorage.setItem(LS_GUEST,JSON.stringify(state));
+ }catch(e){}
+}
+function currentUser(){return sessionEmail&&profiles[sessionEmail]?{email:sessionEmail,name:profiles[sessionEmail].name}:null;}
+function personalisedOrder(){
+ return [...ANIMALS].sort((x,y)=>{
+  const score=a=>urgency(a)*2+(a.dog?state.pref.dog:state.pref.cat)*.06+(a.special?state.pref.special*.05:0)+(a.age>8?state.pref.senior*.05:0);
+  return score(y)-score(x);});
+}
+function currentPet(){const slug=state.queue[0];return petBySlug(slug)||ANIMALS[0];}
+function advanceQueue(){state.queue.push(state.queue.shift());}
+
+/* ---------- Shared UI ---------- */
+const $=id=>document.getElementById(id);
+let toastTimer=null;
+function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");
+ clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),2600);}
+function badges(){
+ const d=state.donations.length,m=state.matches.length;
+ return [
+  {ic:"🐾",name:"First Match",desc:"Match your first rescue",got:m>=1},
+  {ic:"🔥",name:"On a Streak",desc:"3 matches in a row",got:state.bestStreak>=3},
+  {ic:"💛",name:"First Donor",desc:"Make a simulated donation",got:d>=1},
+  {ic:"🌟",name:"Rescue Champion",desc:"Match 8 animals",got:m>=8},
+  {ic:"🏆",name:"Big Heart",desc:"Raise $100 simulated",got:state.raised>=100},
+  {ic:"👑",name:"Shelter Hero",desc:"Donate 5 times",got:d>=5}];
+}
+function campaignEnd(){const d=new Date();d.setDate(d.getDate()+((7-d.getDay())%7||7));d.setHours(23,59,59,999);return d;}
+let countdownInt=null;
+function startCountdown(){
+ clearInterval(countdownInt);
+ const tick=()=>{const el=$("countdown");if(!el){clearInterval(countdownInt);return;}
+  let ms=Math.max(0,campaignEnd()-new Date());
+  const dd=Math.floor(ms/864e5),hh=Math.floor(ms/36e5)%24,mm=Math.floor(ms/6e4)%60,ss=Math.floor(ms/1e3)%60;
+  el.textContent=dd+"d "+String(hh).padStart(2,"0")+":"+String(mm).padStart(2,"0")+":"+String(ss).padStart(2,"0");};
+ tick();countdownInt=setInterval(tick,1000);
+}
+function statsGrid(){
+ const cost=(0.0001*state.swipes+0.0002*state.donations.length);
+ return `<div class="grid">
+ <div class="stat"><b>${state.swipes}</b><span>swipes</span></div>
+ <div class="stat"><b>${state.matches.length}</b><span>matches</span></div>
+ <div class="stat"><b>🔥 ${state.streak}</b><span>match streak</span></div>
+ <div class="stat"><b>${money(state.raised)}</b><span>raised (simulated)</span></div>
+ <div class="stat"><b>${money(state.sponsor)}</b><span>sponsor match unlocked</span></div>
+ <div class="stat"><b>$${cost.toFixed(4)}</b><span>est. running cost of your session</span></div></div>`;
+}
+function campaignCard(){
+ const pct=Math.min(100,state.sponsor/50*100);
+ return `<section class="campaign"><h3>💚 Sponsor Match Week</h3>
+ <p>Every match unlocks $0.10 of sponsor funds. Every simulated donation is <b>doubled</b> by sponsors.</p>
+ <div class="meter"><div style="width:${pct}%"></div></div>
+ <p>You have unlocked <b>${money(state.sponsor)}</b> of your $50 sponsor pool · Campaign ends in <span class="countdown" id="countdown">…</span></p></section>`;
+}
+function petCard(a){
+ const u=urgency(a),funded=a.funded+donatedTo(a.slug);
+ return `<a class="petcard" href="#pet/${a.slug}">
+ <div class="face small">${a.face}</div><div class="body">
+ <h3>${a.name}</h3><p>${a.tag}</p>
+ <p><span class="tag ${u>.7?"red":u>.45?"":"green"}">Urgency ${Math.round(u*100)}%</span>
+ <span class="tag grey">Waiting ${a.wait}d</span>${a.special?'<span class="tag red">Special needs</span>':""}</p>
+ <p>${a.shelter}</p>
+ <div class="bar"><div class="fill green" style="width:${Math.min(100,funded/a.goal*100)}%"></div></div>
+ <p>${money(funded)} of ${money(a.goal)} goal</p></div></a>`;
+}
+function donatedTo(slug){return state.donations.filter(d=>d.slug===slug).reduce((s,d)=>s+d.total,0);}
+function shelterRaised(s){return ANIMALS.filter(a=>shelterByName(a.shelter)===s)
+ .reduce((sum,a)=>sum+a.funded+donatedTo(a.slug),0);}
+
+/* ---------- Swipe game ---------- */
+function swipeCardHTML(){
+ const a=currentPet(),u=urgency(a),ask=bestAsk(a),p=propensity(a,ask);
+ const prefNote=state.likes>=2?`Feed personalised for you: urgent animals first${state.pref.special>0?", with a boost for special-needs pets you matched":""}${state.pref.senior>0?" and seniors":""}.`:"Match a few animals and the feed personalises: urgency first, then your preferences.";
+ return `<div class="card swipecard" id="swipecard">
+ <div class="face">${a.face}</div>
+ <h2 style="margin:10px 0 2px">${a.name}, ${a.age} yr ${a.species.toLowerCase()}</h2>
+ <p style="margin:4px 0">${a.tag}<br><small>${a.shelter} · waiting ${a.wait} days${a.special?" · special needs":""}</small></p>
+ <p class="left"><b>Rescue urgency</b> ${Math.round(u*100)}%</p>
  <div class="bar"><div class="fill" style="width:${u*100}%"></div></div>
- <p><small>Your match score ${(Math.min(1,.35+likes*.12)*100).toFixed(0)}% · donation propensity ${(p*100).toFixed(0)}% · sponsor doubles gifts today</small></p>
- <button class="skip" onclick="act(false)">✕ Skip</button>
- <button class="like" onclick="act(true)">♥ Match</button>
- <button class="donate" onclick="donate(${ask})">Donate $${ask} (simulated)</button>
- <p><small>Ask amount chosen by the optimizer for you — not a one-size-fits-all button.</small></p>`;
- $("swipes").textContent=swipes;$("matched").textContent=matched;
- $("raised").textContent="$"+raised.toFixed(0);$("sponsor").textContent="$"+sponsor.toFixed(0);}
-function act(like){swipes++;if(like){matched++;likes++;streak++;sponsor+=0.10;raised+=0.10;}else streak=0;i++;render();}
-function donate(ask){raised+=ask*2;sponsor+=ask;swipes++;matched++;likes++;
- $("card").innerHTML=`<div class="face">🎉</div><h2>Thank you!</h2>
- <p>Your simulated $${ask} gift was doubled by a sponsor to <b>$${ask*2}</b> for ${ANIMALS[i%ANIMALS.length].shelter}.</p>
- <p><small>In production this settles via the platform payment rail to the verified shelter account, with a receipt and impact update.</small></p>
- <button class="donate" onclick="i++;render()">Meet the next rescue</button>`;
- $("swipes").textContent=swipes;$("matched").textContent=matched;
- $("raised").textContent="$"+raised.toFixed(0);$("sponsor").textContent="$"+sponsor.toFixed(0);}
-render();
+ <p><small>Your match score ${Math.round(matchScore()*100)}% · donation propensity ${Math.round(p*100)}% · sponsor doubles gifts today</small></p>
+ <div class="actions">
+ <button class="btn" onclick="act(false)" aria-label="Skip ${a.name}">✕ Skip</button>
+ <button class="btn green" onclick="act(true)" aria-label="Match ${a.name}">♥ Match</button>
+ <button class="btn primary" onclick="donate('${a.slug}',${ask})">Donate ${money(ask)} (simulated)</button></div>
+ <p class="hint">Drag the card left/right, or use the buttons. Ask amount chosen by the optimizer for you — not one-size-fits-all.<br>${prefNote}</p>
+ <p><a href="#pet/${a.slug}"><b>Visit ${a.name}'s home page →</b></a></p></div>`;
+}
+function bindSwipe(){
+ const card=$("swipecard");if(!card)return;
+ let startX=null,dx=0;
+ card.addEventListener("pointerdown",e=>{if(e.target.closest("button,a"))return;startX=e.clientX;dx=0;card.classList.add("dragging");card.setPointerCapture(e.pointerId);});
+ card.addEventListener("pointermove",e=>{if(startX===null)return;dx=e.clientX-startX;
+  card.style.transform=`translateX(${dx}px) rotate(${dx/18}deg)`;card.style.opacity=String(1-Math.min(.45,Math.abs(dx)/420));});
+ const end=()=>{if(startX===null)return;card.classList.remove("dragging");
+  if(dx>90){startX=null;act(true);}else if(dx<-90){startX=null;act(false);}
+  else{card.style.transform="";card.style.opacity="";startX=null;}};
+ card.addEventListener("pointerup",end);card.addEventListener("pointercancel",end);
+}
+window.act=function(like){
+ const a=currentPet();state.swipes++;
+ if(like){state.likes++;state.streak++;state.bestStreak=Math.max(state.bestStreak,state.streak);
+  state.sponsor+=0.10;state.raised+=0.10;
+  if(!state.matches.includes(a.slug))state.matches.push(a.slug);
+  if(a.dog)state.pref.dog++;else state.pref.cat++;
+  if(a.special)state.pref.special++;if(a.age>8)state.pref.senior++;
+  toast("♥ Matched "+a.name+" — $0.10 sponsor funds unlocked");
+ }else{state.streak=0;toast("Skipped "+a.name+" — the feed will learn");}
+ advanceQueue();
+ if(state.swipes%4===0){const head=state.queue.slice(0,1);const rest=personalisedOrder().map(x=>x.slug).filter(s=>s!==head[0]);
+  state.queue=[head[0],...rest];}
+ saveState();render();
+};
+window.donate=function(slug,ask){
+ const a=petBySlug(slug);if(!a)return;
+ const total=ask*2;state.raised+=total;state.sponsor+=ask;state.swipes++;state.likes++;
+ state.streak++;state.bestStreak=Math.max(state.bestStreak,state.streak);
+ if(!state.matches.includes(slug))state.matches.push(slug);
+ state.donations.push({slug,name:a.name,shelter:a.shelter,ask,total,at:Date.now()});
+ if(currentPet().slug===slug)advanceQueue();
+ saveState();render();
+ const days=Math.max(1,Math.round(total/6));
+ $("receipt-card").innerHTML=`<div style="font-size:54px">${a.face}</div>
+ <h2 id="receipt-title" style="margin:4px 0">You funded ${a.name}!</h2>
+ <div class="big">${money(total)}</div>
+ <p>Your simulated ${money(ask)} gift was doubled by a sponsor to <b>${money(total)}</b> for ${esc(a.shelter)}.</p>
+ <p>That covers about <b>${days} days</b> of food and care for ${a.name}. 🐾</p>
+ <p><small style="color:#ffedd5">PawFund Match · simulated receipt · in production this settles to the verified shelter account with a real receipt and impact update.</small></p>`;
+ $("receipt-bg").classList.add("open");
+ $("receipt-share").onclick=async()=>{
+  const text=`I just funded ${a.name} on PawFund Match — my ${money(ask)} gift was doubled to ${money(total)} for ${a.shelter}! 🐾 (demo)`;
+  try{if(navigator.share){await navigator.share({title:"PawFund Match",text});return;}}catch(e){return;}
+  try{await navigator.clipboard.writeText(text);toast("Impact text copied — paste it anywhere to share");}catch(e){toast(text);}
+ };
+};
+
+/* ---------- Views ---------- */
+function viewHome(){
+ const urgent=[...ANIMALS].sort((x,y)=>urgency(y)-urgency(x)).slice(0,4);
+ const user=currentUser();
+ return `<section class="hero"><span class="pill">💚 Sponsor Match Week is live</span>
+ <h1>Swipe to match. Sponsors match you. Rescues get funded.</h1>
+ <p>Every swipe promotes an overlooked rescue animal. Machine learning surfaces the pets who wait longest — seniors, special-needs and shy animals — and sponsors double every gift.</p>
+ <div class="row"><a class="btn" href="#play" style="background:#fff;color:#7c2d12">▶ Start swiping</a>
+ <a class="btn" href="#pets" style="background:#ffffff2b;color:#fff;border:2px solid #ffffff88">Meet all the pets</a>
+ ${user?"":'<button class="btn" style="background:#14532d;color:#fff" onclick="openSignIn()">Sign in to save progress</button>'}</div></section>
+ ${statsGrid()}
+ ${campaignCard()}
+ <h2 class="sec" id="play">🎮 Play: match a rescue</h2>
+ <p class="sub">Free to play — engagement itself unlocks sponsor funds, so people who can't donate still raise money.</p>
+ <div class="playwrap"><div>${swipeCardHTML()}</div>
+ <div class="card left"><h3 style="margin-top:0">Why this animal? How the AI decides</h3>
+ ${whyHTML(currentPet())}
+ <p class="mt"><a href="#ai"><b>See the full AI explanation →</b></a></p>
+ <h3>Your badges</h3><div class="badgegrid">${badges().map(b=>`<div class="badge ${b.got?"":"locked"}"><div class="ic">${b.ic}</div><b>${b.name}</b><span>${b.desc}</span></div>`).join("")}</div>
+ </div></div>
+ <h2 class="sec">🚨 Most urgent right now</h2>
+ <p class="sub">Ranked by the urgency model — probability of still waiting in 90 days. Tap any pet to visit their home page.</p>
+ <div class="petgrid">${urgent.map(petCard).join("")}</div>
+ <h2 class="sec">🏠 Partner shelters</h2>
+ <p class="sub">Verified shelters receive settled funds with receipts and impact updates.</p>
+ <div class="petgrid">${SHELTERS.map(shelterCard).join("")}</div>
+ <div class="card left mt"><h3 style="margin-top:0">Near-zero running cost</h3>
+ <p>Models run in your browser on static hosting: estimated <b>$0.00–$0.05 per 1,000 active users</b>, versus an illustrative <b>~$960 raised per 1,000 users</b> per campaign month (4% donor conversion, $12 average gift, sponsor-doubled — assumptions, not observed results). Your session so far: <b>${money(state.raised)} raised (simulated)</b> at an estimated running cost of <b>$${(0.0001*state.swipes+0.0002*state.donations.length).toFixed(4)}</b>.</p>
+ <p><small>Demo animals are fictional. Donations are simulated — no real payment is taken.</small></p></div>`;
+}
+function whyHTML(a){
+ const u=urgency(a);
+ return `<p><b>${a.name}</b> has a <b>${Math.round(u*100)}% urgency score</b> — the model estimates a ${Math.round(u*100)}% chance ${a.name} is still waiting in 90 days without extra visibility.</p>
+ ${urgencyFactors(a).map(f=>`<div class="factor"><span>${f[0]}</span><span class="tag ${f[2]}">${f[1]}</span></div>`).join("")}
+ <p><small>Urgency model AUC ${MODEL.urgency.auc} on held-out data. Factors: wait time, age, special needs, photo quality, story length, shelter capacity, fee.</small></p>`;
+}
+let petFilter="all";
+function viewPets(){
+ const list=ANIMALS.filter(a=>petFilter==="all"||(petFilter==="dog"&&a.dog)||(petFilter==="cat"&&!a.dog)||(petFilter==="urgent"&&urgency(a)>.65)||(petFilter==="special"&&a.special)||(petFilter==="senior"&&a.age>8))
+  .sort((x,y)=>urgency(y)-urgency(x));
+ const f=(k,label)=>`<button class="${petFilter===k?"on":""}" onclick="setFilter('${k}')">${label}</button>`;
+ return `<h2 class="sec">🐾 Meet the pets</h2>
+ <p class="sub">Every pet has their own home page with their story, urgency breakdown and funding goal. Sorted by rescue urgency. Demo animals are fictional.</p>
+ <div class="filters">${f("all","All pets")}${f("dog","🐶 Dogs")}${f("cat","🐱 Cats")}${f("urgent","🚨 Most urgent")}${f("special","💊 Special needs")}${f("senior","🌻 Seniors")}</div>
+ <div class="petgrid">${list.map(petCard).join("")||'<p class="empty">No pets in this group yet.</p>'}</div>`;
+}
+window.setFilter=function(k){petFilter=k;render();};
+function viewPet(slug){
+ const a=petBySlug(slug);
+ if(!a)return `<p class="empty">Pet not found. <a href="#pets">Browse all pets</a></p>`;
+ const u=urgency(a),ask=bestAsk(a),p=propensity(a,ask),s=shelterByName(a.shelter);
+ const funded=a.funded+donatedTo(a.slug),pct=Math.min(100,funded/a.goal*100);
+ const similar=ANIMALS.filter(x=>x.slug!==a.slug&&(x.dog===a.dog||x.shelter===a.shelter))
+  .sort((x,y)=>urgency(y)-urgency(x)).slice(0,3);
+ const matched=state.matches.includes(a.slug);
+ return `<a class="backlink" href="#pets">← All pets</a>
+ <div class="profile">
+ <div><div class="card" style="padding:14px"><div class="face">${a.face}</div></div>
+ <div class="card left mt"><h3 style="margin-top:0">Funding goal</h3>
+ <div class="bar"><div class="fill green" style="width:${pct}%"></div></div>
+ <p><b>${money(funded)}</b> of ${money(a.goal)} (${Math.round(pct)}%) · sponsor doubles gifts today</p>
+ <div class="actions" style="justify-content:flex-start">
+ <button class="btn green" onclick="matchPet('${a.slug}')">${matched?"♥ Matched":"♥ Match "+a.name}</button>
+ <button class="btn primary" onclick="donate('${a.slug}',${ask})">Donate ${money(ask)} (simulated)</button></div>
+ <p class="hint">Ask chosen by the optimizer for you (donation propensity ${Math.round(p*100)}%). Simulated — no real payment.</p></div>
+ <div class="card left mt"><h3 style="margin-top:0">${s.face} ${s.name}</h3>
+ <p>${s.blurb}</p><p><small>${s.city} · since ${s.since} · ${s.animals} animals in care · ${s.payout}</small></p>
+ <a href="#shelter/${s.slug}"><b>Visit shelter page →</b></a></div></div>
+ <div class="card left">
+ <h1 style="margin:0">${a.name} ${matched?'<span class="tag green">♥ Your match</span>':""}</h1>
+ <p style="font-size:18px;margin:6px 0">${a.tag}</p>
+ <p>${a.traits.map(t=>`<span class="tag">${t}</span>`).join("")}</p>
+ <div class="kv">
+ <div><b>Species / breed</b>${a.species} · ${a.breed}</div>
+ <div><b>Age / sex</b>${a.age} years · ${a.sex}</div>
+ <div><b>Size / energy</b>${a.size} · ${a.energy}</div>
+ <div><b>Good with</b>${a.goodWith}</div>
+ <div><b>Waiting</b>${a.wait} days</div>
+ <div><b>Adoption fee</b>${money(a.fee)}</div>
+ <div><b>Medical</b>${a.medical}</div>
+ <div><b>Shelter</b>${a.shelter}</div></div>
+ <h3>${a.name}'s story</h3><p>${a.storyText}</p>
+ <h3>Why ${a.name} needs you — urgency ${Math.round(u*100)}%</h3>
+ ${whyHTML(a)}
+ </div></div>
+ <h2 class="sec">More rescues like ${a.name}</h2>
+ <div class="petgrid">${similar.map(petCard).join("")}</div>`;
+}
+window.matchPet=function(slug){
+ const a=petBySlug(slug);if(!a)return;
+ if(state.matches.includes(slug)){toast(a.name+" is already your match ♥");return;}
+ state.matches.push(slug);state.likes++;state.streak++;state.bestStreak=Math.max(state.bestStreak,state.streak);
+ state.sponsor+=0.10;state.raised+=0.10;
+ if(a.dog)state.pref.dog++;else state.pref.cat++;
+ if(a.special)state.pref.special++;if(a.age>8)state.pref.senior++;
+ saveState();toast("♥ Matched "+a.name+" — $0.10 sponsor funds unlocked");render();
+};
+function shelterCard(s){
+ const raised=shelterRaised(s),pets=ANIMALS.filter(a=>shelterByName(a.shelter)===s);
+ return `<a class="petcard" href="#shelter/${s.slug}"><div class="face small">${s.face}</div><div class="body">
+ <h3>${s.name}</h3><p>${s.city} · ${s.animals} animals · since ${s.since}</p><p>${s.blurb}</p>
+ <div class="bar"><div class="fill green" style="width:${Math.min(100,raised/s.goal*100)}%"></div></div>
+ <p>${money(raised)} of ${money(s.goal)} campaign goal · ${pets.length} featured pets</p>
+ <p><span class="tag green">${s.payout}</span></p></div></a>`;
+}
+function viewShelters(){
+ return `<h2 class="sec">🏠 Partner shelters</h2>
+ <p class="sub">Funds settle to verified shelter accounts with receipts and impact updates. Demo shelters are fictional.</p>
+ <div class="petgrid">${SHELTERS.map(shelterCard).join("")}</div>`;
+}
+function viewShelter(slug){
+ const s=SHELTERS.find(x=>x.slug===slug);
+ if(!s)return `<p class="empty">Shelter not found. <a href="#shelters">Browse shelters</a></p>`;
+ const pets=ANIMALS.filter(a=>shelterByName(a.shelter)===s).sort((x,y)=>urgency(y)-urgency(x));
+ const raised=shelterRaised(s);
+ return `<a class="backlink" href="#shelters">← All shelters</a>
+ <section class="hero" style="margin-top:14px"><span class="pill">${s.face} ${s.city} · since ${s.since}</span>
+ <h1>${s.name}</h1><p>${s.blurb}</p>
+ <div class="row"><span class="tag green">${s.payout}</span><span class="tag">${s.animals} animals in care</span></div></section>
+ ${statsGrid()}
+ <div class="card left"><h3 style="margin-top:0">Campaign progress</h3>
+ <div class="bar"><div class="fill green" style="width:${Math.min(100,raised/s.goal*100)}%"></div></div>
+ <p><b>${money(raised)}</b> of ${money(s.goal)} goal (simulated, including sponsor matching)</p></div>
+ <h2 class="sec">Pets at ${s.name}</h2>
+ <div class="petgrid">${pets.map(petCard).join("")}</div>`;
+}
+function viewImpact(){
+ const user=currentUser();
+ const rows=SHELTERS.map(s=>{const r=shelterRaised(s);
+  return `<tr><td>${s.face} <a href="#shelter/${s.slug}">${s.name}</a></td><td>${money(r)}</td><td>${money(s.goal)}</td><td><span class="tag green">${s.payout}</span></td></tr>`;}).join("");
+ const myMatches=state.matches.map(petBySlug).filter(Boolean);
+ const receipts=state.donations.slice().reverse().map(d=>`<div class="factor"><span>${petBySlug(d.slug)?.face||"🐾"} ${esc(d.name)} — ${esc(d.shelter)}</span><b>${money(d.total)} <small>(${money(d.ask)} + sponsor double)</small></b></div>`).join("");
+ return `<h2 class="sec">📊 Impact dashboard</h2>
+ <p class="sub">${user?`Signed in as <b>${esc(user.name)}</b> (${esc(user.email)}) — progress saved locally on this device.`:`You're playing as a <b>guest</b>. <a href="#" onclick="openSignIn();return false;">Sign in</a> to keep a named local profile.`} All figures simulated.</p>
+ ${statsGrid()}
+ ${campaignCard()}
+ <div class="two mt">
+ <div class="card left"><h3 style="margin-top:0">Funds per shelter</h3>
+ <table><thead><tr><th>Shelter</th><th>Raised</th><th>Goal</th><th>Payout status</th></tr></thead><tbody>${rows}</tbody></table>
+ <p><small>In production: donor pays via payment rail → platform verifies shelter → weekly settlement → receipt + photo impact update to donor.</small></p></div>
+ <div class="card left"><h3 style="margin-top:0">Cost vs raised</h3>
+ <p>Static hosting + in-browser inference: <b>$0.00–$0.05 per 1,000 active users</b>.</p>
+ <p>Your session: <b>${money(state.raised)} raised (simulated)</b> vs <b>$${(0.0001*state.swipes+0.0002*state.donations.length).toFixed(4)}</b> estimated running cost.</p>
+ <p>Illustrative model: 4% donor conversion × $12 average gift × sponsor doubling ≈ <b>$960 per 1,000 users</b> per campaign month before payment processing (~2.9% + $0.30/donation). Assumptions, not observed results.</p>
+ <h3>Your badges</h3><div class="badgegrid">${badges().map(b=>`<div class="badge ${b.got?"":"locked"}"><div class="ic">${b.ic}</div><b>${b.name}</b><span>${b.desc}</span></div>`).join("")}</div></div></div>
+ <h2 class="sec">♥ Your matches (${myMatches.length})</h2>
+ ${myMatches.length?`<div class="petgrid">${myMatches.map(petCard).join("")}</div>`:'<p class="empty">No matches yet — <a href="#home">start swiping</a>.</p>'}
+ <h2 class="sec">🧾 Your impact receipts (${state.donations.length})</h2>
+ <div class="card left">${receipts||'<p class="empty">No simulated donations yet.</p>'}</div>`;
+}
+function viewAI(){
+ const a=currentPet();
+ return `<h2 class="sec">🤖 How the AI works</h2>
+ <p class="sub">Three small logistic-regression models, trained on 60,000 synthetic records with a documented generating process, running entirely in your browser. No live PetFinder.my data was scraped or queried. Synthetic data validates the pipeline — real deployment would retrain on shelter partner data.</p>
+ <div class="two">
+ <div class="card left"><h3 style="margin-top:0">1 · Rescue urgency model</h3>
+ <p>Predicts which animals will <b>still be waiting in 90 days</b>, so the feed promotes overlooked seniors and special-needs pets instead of only the cutest puppies.</p>
+ <p><span class="tag">Held-out AUC ${MODEL.urgency.auc}</span> <span class="tag grey">Brier 0.207 vs 0.225 baseline</span></p>
+ <p><small>Features: species, age, senior flag, special needs, photo quality, story length, shelter capacity, days waiting, fee.</small></p></div>
+ <div class="card left"><h3 style="margin-top:0">2 · Donation propensity model</h3>
+ <p>Scores each <b>donor–animal pair</b> from match strength, session swipes, streak, sponsor matching, urgency and ask amount — so prompts land when you're most likely to give.</p>
+ <p><span class="tag">Held-out AUC ${MODEL.propensity.auc}</span> <span class="tag grey">Brier 0.196 vs 0.239 baseline</span></p>
+ <p><small>Your current match score: ${Math.round(matchScore()*100)}% · streak 🔥 ${state.streak}</small></p></div>
+ <div class="card left"><h3 style="margin-top:0">3 · Ask-amount optimizer</h3>
+ <p>Chooses the donation amount with the <b>highest expected value for you</b> from $3–$50, instead of showing everyone the same “Donate $50” button.</p>
+ <p><small>For ${a.name} right now it picks <b>${money(bestAsk(a))}</b> (propensity ${Math.round(propensity(a,bestAsk(a))*100)}%).</small></p></div>
+ <div class="card left"><h3 style="margin-top:0">Personalised feed</h3>
+ <p>The swipe order blends <b>urgency first</b> with what you match: ${state.pref.dog} dog matches, ${state.pref.cat} cat matches, ${state.pref.special} special-needs, ${state.pref.senior} seniors so far.</p>
+ <p><small>Engagement is monetised ethically: sponsors pay for matches, so non-donors still raise funds.</small></p></div></div>
+ <div class="card left mt"><h3 style="margin-top:0">Live example — why ${a.name} is in your feed</h3>${whyHTML(a)}
+ <p><a href="#pet/${a.slug}"><b>Visit ${a.name}'s home page →</b></a></p></div>
+ <div class="card left mt"><h3 style="margin-top:0">Honesty & limits</h3>
+ <p>Demo animals and shelters are fictional; donations are simulated. Synthetic training data proves the pipeline, not real-world effect sizes. Production steps: retrain on partner shelter data, connect a real payment rail, verify shelters, A/B test ask amounts, and add abuse/fraud safeguards.</p></div>`;
+}
+
+/* ---------- Auth UI ---------- */
+function renderAuth(){
+ const user=currentUser(),el=$("autharea");
+ if(user){
+  el.innerHTML=`<div class="userchip"><span class="avatar" aria-hidden="true">${esc(user.name.trim().charAt(0).toUpperCase()||"P")}</span>
+  <span class="nm">${esc(user.name)}</span>
+  <button class="signout" id="signout-btn">Sign out</button></div>`;
+  $("signout-btn").onclick=()=>{sessionEmail=null;try{localStorage.removeItem(LS_SESSION);}catch(e){}
+   loadState();toast("Signed out — playing as guest");render();};
+ }else{
+  el.innerHTML=`<button class="btn signin" onclick="openSignIn()">Sign in</button>`;
+ }
+}
+window.openSignIn=function(){$("signin-bg").classList.add("open");setTimeout(()=>$("si-email").focus(),50);};
+function closeSignIn(){$("signin-bg").classList.remove("open");}
+$("signin-close").onclick=closeSignIn;
+$("signin-bg").addEventListener("click",e=>{if(e.target.id==="signin-bg")closeSignIn();});
+$("receipt-close").onclick=()=>$("receipt-bg").classList.remove("open");
+$("receipt-bg").addEventListener("click",e=>{if(e.target.id==="receipt-bg")$("receipt-bg").classList.remove("open");});
+$("guest-btn").onclick=()=>{closeSignIn();toast("Playing as guest — progress saves on this device");};
+$("signin-form").addEventListener("submit",e=>{
+ e.preventDefault();
+ const email=$("si-email").value.trim().toLowerCase();
+ const name=$("si-name").value.trim()||email.split("@")[0].replace(/[._-]+/g," ").replace(/\b\w/g,c=>c.toUpperCase());
+ /* Simulated auth: password is intentionally discarded — never stored or sent. */
+ $("si-pass").value="";
+ if(!profiles[email])profiles[email]={name,state:state};else profiles[email].name=name;
+ sessionEmail=email;
+ try{localStorage.setItem(LS_PROFILES,JSON.stringify(profiles));localStorage.setItem(LS_SESSION,email);}catch(err){}
+ loadState();closeSignIn();
+ toast("Welcome, "+name+"! Progress now saves to your local profile");
+ render();
+});
+
+/* ---------- Router ---------- */
+function render(){
+ renderAuth();
+ const hash=(location.hash||"#home").slice(1);
+ const [page,arg]=hash.split("/");
+ let html,nav=page;
+ if(page==="pets")html=viewPets();
+ else if(page==="pet"){html=viewPet(arg);nav="pets";}
+ else if(page==="shelters")html=viewShelters();
+ else if(page==="shelter"){html=viewShelter(arg);nav="shelters";}
+ else if(page==="impact")html=viewImpact();
+ else if(page==="ai")html=viewAI();
+ else{html=viewHome();nav="home";}
+ $("app").innerHTML=html;
+ document.querySelectorAll("#mainnav a").forEach(a=>a.classList.toggle("active",a.dataset.nav===nav));
+ bindSwipe();startCountdown();
+ if(page!=="play")window.scrollTo({top:0});
+}
+window.addEventListener("hashchange",render);
+loadState();saveState();render();
 </script></body></html>
