@@ -96,9 +96,16 @@ footer{max-width:1120px;margin:auto;padding:24px 16px 40px;color:var(--mut);font
 small{color:var(--mut)} .left{text-align:left}.mt{margin-top:16px}
 .backlink{display:inline-block;margin-top:20px;font-weight:700;text-decoration:none}
 .empty{color:var(--mut);text-align:center;padding:26px}
+body.gated{overflow:hidden}
+body.gated header,body.gated main,body.gated footer{filter:blur(7px) saturate(.75);pointer-events:none;user-select:none}
+#signin-bg.gate{background:#1f293780;backdrop-filter:blur(2px);z-index:300}
+#signin-bg.gate .modal{border:3px solid #fed7aa}
+.lockbadge{display:inline-block;background:#fee2e2;color:#991b1b;border-radius:99px;padding:5px 12px;font-size:13px;font-weight:800;margin-bottom:12px}
+.btn.judge{background:#14532d;color:#fff}
+.gate-note{font-size:14px;color:var(--mut);margin:10px 0 0}
 </style></head><body>
 
-<header class="topbar"><div class="topbar-in">
+<header class="topbar" id="site-header"><div class="topbar-in">
 <a class="logo" href="#home">🐾 PawFund</a>
 <nav class="main" id="mainnav" aria-label="Main">
 <a href="#home" data-nav="home">Home</a>
@@ -112,30 +119,31 @@ small{color:var(--mut)} .left{text-align:left}.mt{margin-top:16px}
 
 <main id="app" aria-live="polite"></main>
 
-<footer>
+<footer id="site-footer">
 <b>PawFund Match</b> — a hackathon demo for digital rescue fundraising.<br>
 Demo animals and shelters are fictional. Donations are simulated — no real payment is taken, and no real account is created.
-Sign-in is a local demo profile stored only in your browser; your password is never sent anywhere or stored.
+Sign-in is required to operate PawFund. This demo uses a local profile stored only in your browser; your password is discarded, never sent anywhere or stored. Production would use real authentication.
 ML models run entirely in your browser on static hosting (≈ $0 per 1,000 users). No live PetFinder.my data was scraped or queried.
 </footer>
 
 <div class="modal-bg" id="signin-bg" role="dialog" aria-modal="true" aria-labelledby="signin-title">
 <div class="modal">
+<span class="lockbadge">🔒 Sign-in required</span>
 <h2 id="signin-title">Sign in to PawFund</h2>
-<p class="sub" style="margin:0">Save your matches, streak and impact on this device.</p>
+<p class="sub" style="margin:0">For security, you must sign in before you can operate PawFund — swipe, match, donate or browse pet and shelter pages.</p>
 <form id="signin-form">
 <label for="si-name">Your name</label>
-<input id="si-name" autocomplete="name" placeholder="e.g. Prosper">
+<input id="si-name" autocomplete="name" required placeholder="e.g. Prosper">
 <label for="si-email">Email</label>
 <input id="si-email" type="email" autocomplete="email" required placeholder="you@example.com">
 <label for="si-pass">Password</label>
 <input id="si-pass" type="password" autocomplete="current-password" required minlength="4" placeholder="Demo only — anything 4+ characters">
 <button class="btn primary" style="width:100%;margin-top:18px" type="submit">Sign in</button>
 </form>
-<button class="btn ghost" style="width:100%;margin-top:10px" id="guest-btn">Continue as guest</button>
+<button class="btn judge" style="width:100%;margin-top:10px" id="judge-btn" type="button">⚖️ Judge demo account — one-tap sign in</button>
+<p class="gate-note">Hackathon judges: use the judge demo account to sign in instantly with a demo profile. No guest access — everyone signs in first.</p>
 <div class="notice"><b>Simulated sign-in (demo only).</b> This does not create a real account and is not secure account authentication.
-Your profile is stored locally in this browser via localStorage so your progress persists. Your password is never sent anywhere and never stored — please don't use a real password here.</div>
-<button class="btn small" style="width:100%;margin-top:12px" id="signin-close">Close</button>
+Your profile/session is stored locally in this browser via localStorage so you stay signed in across reloads. Your password is discarded — never sent anywhere and never stored — please don't use a real password here. Production would use real authentication with secure password hashing / OAuth.</div>
 </div></div>
 
 <div class="modal-bg" id="receipt-bg" role="dialog" aria-modal="true" aria-labelledby="receipt-title">
@@ -318,6 +326,7 @@ function bindSwipe(){
  card.addEventListener("pointerup",end);card.addEventListener("pointercancel",end);
 }
 window.act=function(like){
+ if(!requireAuth())return;
  const a=currentPet();state.swipes++;
  if(like){state.likes++;state.streak++;state.bestStreak=Math.max(state.bestStreak,state.streak);
   state.sponsor+=0.10;state.raised+=0.10;
@@ -332,6 +341,7 @@ window.act=function(like){
  saveState();render();
 };
 window.donate=function(slug,ask){
+ if(!requireAuth())return;
  const a=petBySlug(slug);if(!a)return;
  const total=ask*2;state.raised+=total;state.sponsor+=ask;state.swipes++;state.likes++;
  state.streak++;state.bestStreak=Math.max(state.bestStreak,state.streak);
@@ -400,7 +410,7 @@ function viewPets(){
  <div class="filters">${f("all","All pets")}${f("dog","🐶 Dogs")}${f("cat","🐱 Cats")}${f("urgent","🚨 Most urgent")}${f("special","💊 Special needs")}${f("senior","🌻 Seniors")}</div>
  <div class="petgrid">${list.map(petCard).join("")||'<p class="empty">No pets in this group yet.</p>'}</div>`;
 }
-window.setFilter=function(k){petFilter=k;render();};
+window.setFilter=function(k){if(!requireAuth())return;petFilter=k;render();};
 function viewPet(slug){
  const a=petBySlug(slug);
  if(!a)return `<p class="empty">Pet not found. <a href="#pets">Browse all pets</a></p>`;
@@ -443,6 +453,7 @@ function viewPet(slug){
  <div class="petgrid">${similar.map(petCard).join("")}</div>`;
 }
 window.matchPet=function(slug){
+ if(!requireAuth())return;
  const a=petBySlug(slug);if(!a)return;
  if(state.matches.includes(slug)){toast(a.name+" is already your match ♥");return;}
  state.matches.push(slug);state.likes++;state.streak++;state.bestStreak=Math.max(state.bestStreak,state.streak);
@@ -487,7 +498,7 @@ function viewImpact(){
  const myMatches=state.matches.map(petBySlug).filter(Boolean);
  const receipts=state.donations.slice().reverse().map(d=>`<div class="factor"><span>${petBySlug(d.slug)?.face||"🐾"} ${esc(d.name)} — ${esc(d.shelter)}</span><b>${money(d.total)} <small>(${money(d.ask)} + sponsor double)</small></b></div>`).join("");
  return `<h2 class="sec">📊 Impact dashboard</h2>
- <p class="sub">${user?`Signed in as <b>${esc(user.name)}</b> (${esc(user.email)}) — progress saved locally on this device.`:`You're playing as a <b>guest</b>. <a href="#" onclick="openSignIn();return false;">Sign in</a> to keep a named local profile.`} All figures simulated.</p>
+ <p class="sub">${user?`Signed in as <b>${esc(user.name)}</b> (${esc(user.email)}) — progress saved locally on this device.`:`Sign-in is required to operate PawFund.`} All figures simulated.</p>
  ${statsGrid()}
  ${campaignCard()}
  <div class="two mt">
@@ -529,43 +540,70 @@ function viewAI(){
  <p>Demo animals and shelters are fictional; donations are simulated. Synthetic training data proves the pipeline, not real-world effect sizes. Production steps: retrain on partner shelter data, connect a real payment rail, verify shelters, A/B test ask amounts, and add abuse/fraud safeguards.</p></div>`;
 }
 
-/* ---------- Auth UI ---------- */
+/* ---------- Auth UI: sign-in gate (required before operating) ---------- */
+let wasGated=false;
+function requireAuth(){
+ if(currentUser())return true;
+ applyGate();toast("🔒 Please sign in first to operate PawFund");
+ return false;
+}
+function applyGate(){
+ const gated=!currentUser();
+ document.body.classList.toggle("gated",gated);
+ const bg=$("signin-bg");
+ bg.classList.toggle("open",gated);
+ bg.classList.toggle("gate",gated);
+ ["site-header","app","site-footer"].forEach(id=>{const el=$(id);if(el)el.inert=gated;});
+ if(gated&&!wasGated)setTimeout(()=>{const n=$("si-name");if(n&&n.focus)n.focus();},60);
+ wasGated=gated;
+ return gated;
+}
+function signInAs(name,email){
+ if(!profiles[email])profiles[email]={name,state:state};else profiles[email].name=name;
+ sessionEmail=email;
+ try{localStorage.setItem(LS_PROFILES,JSON.stringify(profiles));localStorage.setItem(LS_SESSION,email);}catch(err){}
+ loadState();
+ toast("Welcome, "+name+"! You are signed in");
+ render();
+}
 function renderAuth(){
  const user=currentUser(),el=$("autharea");
  if(user){
   el.innerHTML=`<div class="userchip"><span class="avatar" aria-hidden="true">${esc(user.name.trim().charAt(0).toUpperCase()||"P")}</span>
   <span class="nm">${esc(user.name)}</span>
   <button class="signout" id="signout-btn">Sign out</button></div>`;
-  $("signout-btn").onclick=()=>{sessionEmail=null;try{localStorage.removeItem(LS_SESSION);}catch(e){}
-   loadState();toast("Signed out — playing as guest");render();};
+  $("signout-btn").onclick=()=>{saveState();sessionEmail=null;try{localStorage.removeItem(LS_SESSION);}catch(e){}
+   state=freshState();if(!state.queue.length)state.queue=personalisedOrder().map(a=>a.slug);
+   toast("Signed out — sign in to operate PawFund");render();};
  }else{
   el.innerHTML=`<button class="btn signin" onclick="openSignIn()">Sign in</button>`;
  }
 }
-window.openSignIn=function(){$("signin-bg").classList.add("open");setTimeout(()=>$("si-email").focus(),50);};
-function closeSignIn(){$("signin-bg").classList.remove("open");}
-$("signin-close").onclick=closeSignIn;
-$("signin-bg").addEventListener("click",e=>{if(e.target.id==="signin-bg")closeSignIn();});
+window.openSignIn=function(){applyGate();setTimeout(()=>$("si-name").focus(),50);};
+/* Gate cannot be dismissed: no close button, backdrop click does nothing while signed out. */
+$("signin-bg").addEventListener("click",e=>{if(e.target.id==="signin-bg"&&currentUser())$("signin-bg").classList.remove("open");});
 $("receipt-close").onclick=()=>$("receipt-bg").classList.remove("open");
 $("receipt-bg").addEventListener("click",e=>{if(e.target.id==="receipt-bg")$("receipt-bg").classList.remove("open");});
-$("guest-btn").onclick=()=>{closeSignIn();toast("Playing as guest — progress saves on this device");};
+$("judge-btn").onclick=()=>signInAs("Judge Demo","judge@pawfund.demo");
 $("signin-form").addEventListener("submit",e=>{
  e.preventDefault();
  const email=$("si-email").value.trim().toLowerCase();
- const name=$("si-name").value.trim()||email.split("@")[0].replace(/[._-]+/g," ").replace(/\b\w/g,c=>c.toUpperCase());
+ const name=$("si-name").value.trim();
+ if(!name||!email){toast("Please enter your name and email to sign in");return;}
  /* Simulated auth: password is intentionally discarded — never stored or sent. */
  $("si-pass").value="";
- if(!profiles[email])profiles[email]={name,state:state};else profiles[email].name=name;
- sessionEmail=email;
- try{localStorage.setItem(LS_PROFILES,JSON.stringify(profiles));localStorage.setItem(LS_SESSION,email);}catch(err){}
- loadState();closeSignIn();
- toast("Welcome, "+name+"! Progress now saves to your local profile");
- render();
+ signInAs(name,email);
 });
+/* Block navigation/operation clicks outside the gate while signed out (inert + blur also applied). */
+document.addEventListener("click",e=>{
+ if(currentUser())return;
+ if(e.target.closest&&e.target.closest("#signin-bg"))return;
+ e.preventDefault();e.stopPropagation();requireAuth();
+},true);
 
 /* ---------- Router ---------- */
 function render(){
- renderAuth();
+ renderAuth();applyGate();
  const hash=(location.hash||"#home").slice(1);
  const [page,arg]=hash.split("/");
  let html,nav=page;
